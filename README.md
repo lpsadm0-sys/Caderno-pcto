@@ -28,6 +28,6 @@ Com `js/config.js` vazio, o caderno salva só no aparelho (localStorage). Preenc
 1. No Supabase, abra **SQL Editor**, cole o conteúdo de `supabase/progresso.sql` e rode (uma vez só; serve para os três cadernos; se a tabela já existia, rodar de novo só acrescenta o caderno-pcto).
 2. Em **Project Settings > API Keys**, copie a **Publishable key** (ou a `anon` key, na aba de chaves antigas). O endereço do projeto (`https://xxxx.supabase.co`) aparece no botão **Connect**, no topo do painel, ou em **Project Settings > Data API**.
 3. No GitHub, edite `js/config.js` e cole o endereço em `url` e a chave em `chave`. Nunca use a secret key nem a `service_role`.
-4. Em **Authentication > URL Configuration**: Site URL `https://lpsadm0-sys.github.io/caderno-pcto/` e, em Redirect URLs, adicione `https://lpsadm0-sys.github.io/**`. Assim os links de confirmação e de senha nova voltam para o caderno.
+4. Em **Authentication > URL Configuration**: Site URL `https://lpsadm0-sys.github.io/Caderno-pcto/` e, em Redirect URLs, adicione `https://lpsadm0-sys.github.io/**`. Assim os links de confirmação e de senha nova voltam para o caderno.
 
 O código da sincronização está em `js/nuvem.js`. Cada conta grava uma linha por caderno na tabela `progresso`, e só o dono lê e grava a própria linha.
