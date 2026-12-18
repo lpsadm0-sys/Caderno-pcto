@@ -5,6 +5,20 @@
 <title>Caderno de Questões · PC-TO Oficial Investigador</title>
 <meta name="claude:search" content="Caderno de estudos para concurso da Polícia Civil do Tocantins (Oficial Investigador), com questões no estilo da banca, explicações detalhadas, plano diário e cartão-resposta de desempenho. Visual de caderno com páginas que viram.">
 <link rel="stylesheet" href="estilo.css">
+<script>
+/* Aviso de carregamento: se um arquivo não baixar ou o caderno travar ao abrir, mostra o motivo em vez de uma página em branco. */
+(function(){
+  var iniciou=function(){return typeof window.rota==="function"};
+  var vazio=function(){var t=document.getElementById("tela");return t&&(!t.firstElementChild||t.firstElementChild.id==="abrindo"||t.firstElementChild.id==="ops")};
+  var aviso=function(m){var t=document.getElementById("tela");if(!t||!vazio())return;t.innerHTML='<div id="ops"><h1>Ops</h1><p>'+m+'</p><div class="acoes"><button class="botao forte" type="button" onclick="location.reload()">Recarregar</button></div></div>'};
+  window.addEventListener("error",function(ev){
+    var s=ev.target;
+    if(s&&s.tagName==="SCRIPT"){window.__falhou=1;aviso("Não consegui baixar o arquivo "+s.getAttribute("src")+". Confira a internet e toque em Recarregar.");return}
+    if(!iniciou())aviso("Deu um erro ao abrir o caderno: "+String(ev.message||"erro desconhecido").replace(/[<&]/g,"")+". Toque em Recarregar. Se continuar, mande um print desta tela.");
+  },true);
+  setTimeout(function(){if(!iniciou()&&!window.__falhou)aviso("O caderno está demorando para abrir. A internet pode estar lenta: espere mais um pouco ou toque em Recarregar.")},25000);
+})();
+</script>
 </head>
 <body>
 <div class="caderno">
@@ -14,7 +28,7 @@
   </nav>
   <div class="folha-viva">
     <header><span class="marca">Caderno de Questões</span><span class="chaves"><button id="nuvem" type="button" hidden></button><button id="acesa" type="button" aria-pressed="false"></button><button id="anim" type="button"></button><button id="tema" type="button"></button></span></header>
-    <main id="tela"></main>
+    <main id="tela"><p class="rot" id="abrindo">Abrindo o caderno…</p></main>
   </div>
 </div>
 <div id="fx" aria-hidden="true"></div>
