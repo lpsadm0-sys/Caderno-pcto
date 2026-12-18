@@ -127,6 +127,10 @@ var Nuvem = (function () {
     o.lei = {}; var ll = L.lei || {}, lr = R.lei || {};
     for (k in lr) o.lei[k] = lr[k];
     for (k in ll) if (!lr[k] || (+(ll[k] && ll[k][1]) || 0) >= (+(lr[k] && lr[k][1]) || 0)) o.lei[k] = ll[k];
+    // aulas lidas (aba Material e plano): fica a marca mais recente dos dois lados
+    o.lido = {}; var dl = L.lido || {}, dr = R.lido || {};
+    for (k in dr) o.lido[k] = dr[k];
+    for (k in dl) if (!dr[k] || (+(dl[k] && dl[k][1]) || 0) >= (+(dr[k] && dr[k][1]) || 0)) o.lido[k] = dl[k];
     // questão retirada (contestada) sai do relatório e da revisão nos dois lados
     o.log = o.log.filter(function (l) { return !(l && o.contest[l.q]); });
     for (k in o.contest) delete o.r[k];

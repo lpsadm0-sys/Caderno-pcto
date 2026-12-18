@@ -1,7 +1,7 @@
 // Prova objetiva e discursiva: 25/4/2027 (Edital nº 1 – PCTO). Corte: 40 de 80 pontos = 50%.
 // O plano mudou com o edital: dias2, plan2 e anot2 guardam o progresso do plano novo (dias, plan e anot ficam com o plano antigo).
 const CHAVE="pcto-v1", PROVA=new Date(2027,3,25), INTERVALOS=[3,7,14,21], DESCANSO=3, CORTE=50;
-const vazio=()=>({r:{},log:[],dias:{},dias2:{},contest:{},sim:[],tema:"dia",anim:null,perfil:null,plan:null,plan2:null,anot:{},anot2:{},visto:null,lei:{}});
+const vazio=()=>({r:{},log:[],dias:{},dias2:{},contest:{},sim:[],tema:"dia",anim:null,perfil:null,plan:null,plan2:null,anot:{},anot2:{},visto:null,lei:{},lido:{}});
 let S=vazio(), semGravar=false;
 try{S=Object.assign(vazio(),JSON.parse(localStorage.getItem(CHAVE)||"{}"))}catch(e){semGravar=true}
 const salvar=()=>{S.em=Date.now();try{localStorage.setItem(CHAVE,JSON.stringify(S))}catch(e){semGravar=true}if(window.Nuvem)Nuvem.mudou()};
@@ -162,8 +162,8 @@ function htmlAula(t){const a=AULAS[t];if(!a)return `<p>${esc(Guia.fala("semaula"
   return h}
 function aula(){
   const P=planoHoje(), p=P&&P.passos[P.i]; if(!p||p.tipo!=="teoria")return hoje();
-  mostra(`<p class="rot">aula · <span id="relogio" class="relogio"></span></p><h1>${esc(nomeTopico(p.t))}</h1>${Guia.rabisco("aulap")}${htmlAula(p.t)}<div class="acoes"><button class="botao forte" id="li">Li e entendi →</button></div>`);
-  $("#li").onclick=avancar; ligaRelogio(p.min); FX.aoRolar([...tela.querySelectorAll(".nota")]);
+  mostra(`<p class="rot">aula · <span id="relogio" class="relogio"></span></p><h1>${esc(nomeTopico(p.t))}</h1>${lida(p.t)?'<p class="meta">✓ você já leu esta aula no Material de estudo</p>':""}${Guia.rabisco("aulap")}${htmlAula(p.t)}<div class="acoes"><button class="botao forte" id="li">Li e entendi →</button></div>`);
+  $("#li").onclick=()=>{marcaLido(p.t,1);avancar()}; ligaRelogio(p.min); FX.aoRolar([...tela.querySelectorAll(".nota")]);
   Guia.diz(Guia.fala(AULAS[p.t]?"teoria":"semaula",{t:nomeTopico(p.t)}),[],innerWidth<900);
 }
 function anotar(){
@@ -333,7 +333,7 @@ function desempenho(){
   if(LOCAL)$("#pdf").onclick=()=>print();
 }
 
-const ROTAS={hoje,plano,livre,simulado,desempenho,aula,anotar,mapas,lei};
+const ROTAS={hoje,plano,livre,simulado,desempenho,aula,anotar,mapas,lei,estudo};
 let primeira=true;
 function rota(){const[r,arg]=(location.hash.slice(1)||"hoje").split("/");sessao=null;clearInterval(relogio);document.body.classList.remove("largo");if(!primeira)FX.virar();primeira=false;(ROTAS[r]||hoje)(arg);document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.hash==="#"+r));scrollTo(0,0)}
 addEventListener("hashchange",rota);

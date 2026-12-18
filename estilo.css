@@ -220,3 +220,10 @@ nav a[href="#lei"]{background:#f3c99b}
 .ls-fim{border-top:2px dashed var(--pauta);padding-top:24px}
 @media(max-width:600px){.ls-txt{font-size:17px}.ls-p{padding-left:.8em}.ls-i,.ls-n{padding-left:1.6em}.ls-l{padding-left:2.4em}.ls-q{padding-left:1.6em}}
 @media print{.ls-fim,.ls-progresso{display:none}}
+
+/* aba Material de estudo */
+nav a[href="#estudo"]{background:#bfe3d0}
+.es-lista li a{flex:1;color:inherit}
+.es-lista .es-n{font:12px/32px Plex,monospace;color:var(--fraca);min-width:2.2em}
+.es-nav{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px}
+.es-nav a{color:inherit}
