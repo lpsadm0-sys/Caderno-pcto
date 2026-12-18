@@ -122,6 +122,10 @@ var Nuvem = (function () {
     for (k in rl) { var a = rl[k], b = rr[k]; o.r[k] = !b || (a.n || 0) > (b.n || 0) || ((a.n || 0) === (b.n || 0) && String(a.prox || "") >= String(b.prox || "")) ? a : b; }
     o.dias = {}; for (k in (R.dias || {})) o.dias[k] = R.dias[k]; for (k in (L.dias || {})) o.dias[k] = L.dias[k];
     o.contest = {}; for (k in (R.contest || {})) o.contest[k] = R.contest[k]; for (k in (L.contest || {})) o.contest[k] = L.contest[k];
+    // lei seca: cada dia fica com a marca mais recente (lido ou desmarcado) dos dois lados
+    o.lei = {}; var ll = L.lei || {}, lr = R.lei || {};
+    for (k in lr) o.lei[k] = lr[k];
+    for (k in ll) if (!lr[k] || (+(ll[k] && ll[k][1]) || 0) >= (+(lr[k] && lr[k][1]) || 0)) o.lei[k] = ll[k];
     // questão retirada (contestada) sai do relatório e da revisão nos dois lados
     o.log = o.log.filter(function (l) { return !(l && o.contest[l.q]); });
     for (k in o.contest) delete o.r[k];
