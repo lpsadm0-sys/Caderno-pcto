@@ -189,3 +189,8 @@ span.mm-t{text-decoration:none;cursor:auto}
 .mm-lado.dir .mm-ramo::after{left:-28px;width:26px}
 }
 @media print{#guia,#fx{display:none}.mm-ramo,.mm-centro span{box-shadow:none;break-inside:avoid}}
+
+/* simulados fixos, texto de apoio e gabarito comentado */
+.sims li{flex-wrap:wrap;align-items:center;padding:8px 0}.sims li>span:first-child{flex:1 1 260px}.sims .botoes{flex:0 0 auto!important;display:flex;gap:8px;flex-wrap:wrap}
+.nota.apoio{transform:none}.nota.apoio p{margin:.45em 0}
+details.gab{border-bottom:1px dashed var(--pauta);padding:10px 0}details.gab>summary{cursor:pointer;font-weight:600}details.gab[open]>summary{margin-bottom:10px}

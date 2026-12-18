@@ -13,6 +13,9 @@ const disc=id=>DISCIPLINAS.find(d=>d.id===id);
 const nomeTopico=t=>{const[d,n]=t.split(":");return disc(d).topicos[n-1]};
 const grupo=q=>disc(q.t.split(":")[0]).grupo;
 const ativas=()=>QUESTOES.filter(q=>!S.contest[q.id]);
+// Itens dos simulados fixos ficam fora do treino livre; só voltam na revisão se você errar.
+const SIMITENS=SIMULADOS.flatMap(s=>s.itens), QMAP=new Map([...QUESTOES,...SIMITENS].map(q=>[q.id,q]));
+const banco=()=>[...ativas(),...SIMITENS.filter(q=>!S.contest[q.id])];
 const diaAtual=()=>{let i=0;while(i<PLANO.length-1&&S.dias[i])i++;return i};
 const faltam=()=>PROVA?Math.max(0,Math.ceil((PROVA-new Date(new Date().setHours(0,0,0,0)))/864e5)):null;
 const txtProva=()=>faltam()===null?"prova ainda sem data":faltam()+" dias até a prova";
@@ -20,7 +23,7 @@ const txtProva=()=>faltam()===null?"prova ainda sem data":faltam()+" dias até a
 const ultima=id=>{for(let i=S.log.length-1;i>=0;i--)if(S.log[i].q===id)return S.log[i].d;return null};
 const nova=q=>!ultima(q.id);
 const descansada=q=>{const u=ultima(q.id);return !!u&&Math.round((new Date(iso())-new Date(u))/864e5)>=DESCANSO};
-const vencidas=()=>ativas().filter(q=>S.r[q.id]&&S.r[q.id].prox<=iso()&&descansada(q));
+const vencidas=()=>banco().filter(q=>S.r[q.id]&&S.r[q.id].prox<=iso()&&descansada(q));
 const escolher=(lista,n)=>[...mistura(lista.filter(nova)),...mistura(lista.filter(descansada))].slice(0,n);
 
 function sequencia(){
@@ -79,7 +82,7 @@ function seguir(){
   if(p.tipo==="simulado")return irPara("simulado");
   // Retoma de onde parou: pula o que já foi respondido neste bloco.
   const feitas=new Set(S.log.filter(l=>l.d>=P.d&&l.modo==="plano").map(l=>l.q));
-  const fila=p.ids.map(id=>ativas().find(q=>q.id===id)).filter(q=>q&&!feitas.has(q.id));
+  const fila=p.ids.map(id=>S.contest[id]?null:QMAP.get(id)).filter(q=>q&&!feitas.has(q.id));
   if(!fila.length)return avancar();
   FX.abrirCaderno(p.tipo==="rev"?"Revisão":"Hora de praticar",()=>{iniciar(fila,"plano");ligaRelogio(p.min);Guia.diz(Guia.fala(p.tipo==="rev"?"rev":"questoes",{n:fila.length}),[],innerWidth<900)});
 }
@@ -110,7 +113,7 @@ function perfil(){
   $("#ok").onclick=()=>{S.perfil={folgas:[...sel.folgas],dificeis:[...sel.dificeis]};salvar();irPara("hoje")};
   Guia.diz(Guia.fala("primeiro"),[],innerWidth<900);
 }
-function fracosLista(){const por={};for(const l of S.log){const q=QUESTOES.find(x=>x.id===l.q);if(q)(por[q.t]=por[q.t]||[]).push(l.ok)}
+function fracosLista(){const por={};for(const l of S.log){const q=QMAP.get(l.q);if(q)(por[q.t]=por[q.t]||[]).push(l.ok)}
   return Object.entries(por).map(([t,h])=>[t,h.slice(-10).filter(Boolean).length/h.slice(-10).length,h.length]).filter(x=>x[2]>=2&&x[1]<.6).sort((a,b)=>a[1]-b[1])}
 
 function hoje(){
@@ -169,30 +172,32 @@ function anotar(){
 }
 function verAula(t){const d=document.createElement("dialog");d.className="aula";d.innerHTML=`<h1>${esc(nomeTopico(t))}</h1>${htmlAula(t)}<div class="acoes"><button class="botao forte">Voltar pra questão</button></div>`;document.body.append(d);d.querySelector(".acoes button").onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();d.scrollTop=0}
 
-function iniciar(fila,modo){seq=0;erros=0;sessao={fila,modo,i:0,ok:0,feitas:0,porGrupo:{},inicio:Date.now()};questao()}
+function iniciar(fila,modo,sim){seq=0;erros=0;sessao={fila,modo,sim:sim||null,resps:[],cee:{},i:0,ok:0,feitas:0,porGrupo:{},inicio:Date.now()};questao()}
 function questao(virando){
   const q=sessao.fila[sessao.i]; if(!q) return fim();
   if(virando)FX.virar();
   const todas=q.o.map(([txt,why],k)=>({txt,why,certa:k===0})), ops=q.ce?todas.sort((x,y)=>(x.txt==="Certo"?0:1)-(y.txt==="Certo"?0:1)):mistura(todas), LET=q.ce?"CE":"ABCDE"; sessao.atual={q,ops,sel:null,resp:false};
-  mostra(`<p class="rot"><span id="relogio" class="relogio"></span> ${sessao.modo==="simulado"?"Simulado":sessao.modo==="livre"?"Modo Livre":"Plano"} · questão ${sessao.i+1} de ${sessao.fila.length} · ${esc(nomeTopico(q.t))}</p>
+  mostra(`<p class="rot"><span id="relogio" class="relogio"></span> ${sessao.modo==="simulado"?(sessao.sim?esc(sessao.sim.nome):"Simulado"):sessao.modo==="livre"?"Modo Livre":"Plano"} · questão ${sessao.i+1} de ${sessao.fila.length} · ${esc(nomeTopico(q.t))}</p>
   ${sessao.modo!=="simulado"&&Math.random()<.6?Guia.rabisco("dicaq"):""}
-  ${q.ce?'<p class="rot">julgue o item: certo ou errado</p>':""}<p class="enunciado">${esc(q.e)}</p>
+  ${q.tx?apoio(q.tx):""}${q.ce?'<p class="rot">julgue o item: certo ou errado</p>':""}<p class="enunciado">${esc(q.e)}</p>
   <div class="respostas">${ops.map((o,k)=>`<button class="alt" data-k="${k}" aria-pressed="false"><span class="bolha">${LET[k]}<svg viewBox="0 0 48 48"><path d="M30 6C18 2 5 11 5 24s10 20 21 19 18-10 17-21S33 6 20 9"/></svg></span><span><span class="txt">${esc(o.txt)}</span></span></button>`).join("")}</div>
-  <div class="acoes" id="acoes">${sessao.modo==="simulado"?'<button class="botao forte" data-c="1">Confirmar (1)</button>':'<button class="botao forte" data-c="1">Tenho certeza (1)</button><button class="botao" data-c="0">Chutei (2)</button>'}</div>
+  <div class="acoes" id="acoes">${sessao.modo==="simulado"?'<button class="botao forte" data-c="1">Confirmar (1)</button>'+(q.ce&&sessao.sim?'<button class="botao sec" data-b="1">Deixar em branco (3)</button>':''):'<button class="botao forte" data-c="1">Tenho certeza (1)</button><button class="botao" data-c="0">Chutei (2)</button>'}</div>
   <div id="corr"></div>`);
   tela.querySelectorAll(".alt").forEach(b=>b.onclick=()=>marcar(+b.dataset.k));
   tela.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>responder(b.dataset.c==="1"));
+  tela.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>responder(false,true));
   scrollTo(0,0);
 }
 function marcar(k){const a=sessao.atual;if(a.resp)return;a.sel=k;tela.querySelectorAll(".alt").forEach((b,i)=>{b.setAttribute("aria-pressed",i===k);
   if(i===k)FX.anima(b.querySelector(".bolha"),[{transform:"scale(1)"},{transform:"scale(1.35) rotate(-12deg)"},{transform:"scale(1)"}],{duration:380,fill:"none"})})}
-function responder(certeza){
+function responder(certeza,branco){
   const a=sessao.atual; if(a.resp)return;
-  if(a.sel===null){FX.anima($("#acoes"),[0,-10,9,-6,0].map(x=>({transform:`translateX(${x}px)`})),{fill:"none"});return}
+  if(branco)a.sel=null; else if(a.sel===null){FX.anima($("#acoes"),[0,-10,9,-6,0].map(x=>({transform:`translateX(${x}px)`})),{fill:"none"});return}
   a.resp=true;
-  const q=a.q, ok=a.ops[a.sel].certa, ant=S.r[q.id]||{n:0,nivel:0};
+  const q=a.q, ok=!branco&&a.ops[a.sel].certa, ant=S.r[q.id]||{n:0,nivel:0};
   sessao.feitas++; if(ok)sessao.ok++;
   const g=grupo(q); sessao.porGrupo[g]=sessao.porGrupo[g]||[0,0]; sessao.porGrupo[g][0]+=ok?1:0; sessao.porGrupo[g][1]++;
+  if(sessao.sim){sessao.resps.push(branco?-1:q.o.findIndex(o=>o[0]===a.ops[a.sel].txt));const pg=sessao.cee[g]=sessao.cee[g]||[0,0,0];pg[branco?2:ok?0:1]++}
   S.log.push({d:iso(),t:Date.now(),q:q.id,ok,certeza,modo:sessao.modo});
   // Modo Livre e simulado: só os erros entram na revisão.
   if(sessao.modo==="plano"){
@@ -234,16 +239,25 @@ function fim(){
   const P=planoHoje(), noRoteiro=P&&P.passos[P.i]&&["rev","quest","simulado"].includes(P.passos[P.i].tipo)&&(s.modo==="plano"||(s.modo==="simulado"&&P.passos[P.i].tipo==="simulado"));
   if(noRoteiro){P.i++;salvar()}
   if(s.modo==="simulado"){
-    let soma=0,max=0; for(const g in s.porGrupo){const[a,t]=s.porGrupo[g];soma+=a/t*GRUPOS[g].pts;max+=GRUPOS[g].pts}
-    const nota=Math.round(soma/max*100), rec=Math.max(0,...S.sim.map(x=>x.nota)), min=Math.round((Date.now()-s.inicio)/6e4);
-    S.sim.push({d:iso(),t:Date.now(),nota,n:s.feitas,min});salvar();
-    extra=`<div class="dia">${nota}</div><p class="rot">nota estimada de 0 a 100 · ${min} min · ${nota>rec?"novo recorde":"recorde "+rec}</p><div class="regua"><i style="transform:scaleX(${nota/100})"></i><s title="corte provisório: ${CORTE}" style="left:${CORTE}%"></s></div>
-    <ul class="lista">${Object.entries(s.porGrupo).map(([g,[a,t]])=>`<li><span>${GRUPOS[g].nome}</span><span class="meta">${a} de ${t}</span></li>`).join("")}</ul>`;
+    const min=Math.round((Date.now()-s.inicio)/6e4), rec=Math.max(0,...S.sim.map(x=>x.nota)), ce=s.sim&&s.sim.formato==="ce";
+    let nota, det;
+    if(ce){
+      let c=0,e=0,b=0; for(const g in s.cee){c+=s.cee[g][0];e+=s.cee[g][1];b+=s.cee[g][2]}
+      nota=Math.round((c-e)/s.fila.length*100);
+      det=`nota líquida ${c-e} de ${s.fila.length}: ${c} certos menos ${e} errados, ${b} em branco`;
+    }else{
+      let soma=0,max=0; for(const g in s.porGrupo){const[a,t]=s.porGrupo[g], v=GRUPOS[g].pts/GRUPOS[g].q; soma+=a*v; max+=t*v}
+      nota=Math.round(soma/max*100); det="nota de 0 a 100 com os pesos provisórios";
+    }
+    S.sim.push(Object.assign({d:iso(),t:Date.now(),nota,n:s.feitas,min},s.sim?{id:s.sim.id,r:s.resps}:{}));salvar();
+    extra=`<div class="dia">${nota}</div><p class="rot">${det} · ${min} min · ${nota>rec?"novo recorde":"recorde "+rec}</p><div class="regua"><i style="transform:scaleX(${Math.max(0,nota)/100})"></i><s title="corte provisório: ${CORTE}" style="left:${CORTE}%"></s></div>
+    <ul class="lista">${Object.entries(s.porGrupo).map(([g,[a,t]])=>`<li><span>${GRUPOS[g].nome}</span><span class="meta">${ce?`${s.cee[g][0]} certos, ${s.cee[g][1]} errados, ${s.cee[g][2]} em branco`:a+" de "+t}</span></li>`).join("")}</ul>${s.sim?'<div class="acoes"><button class="botao forte" id="gab">Ver gabarito comentado</button></div>':""}`;
   }
   FX.virar();
   mostra(`<p class="rot">Fim da sessão</p><h1>${s.ok} de ${s.feitas} certas</h1>${extra}<div class="acoes">${noRoteiro?'<button class="botao forte" id="prossegue">Próximo passo →</button>':""}<a class="botao${noRoteiro?" sec":" forte"}" href="#desempenho">Ver notas</a><button class="botao sec" id="volta">Voltar a Hoje</button></div>`);
   FX.tinta(innerWidth/2,innerHeight/3,["#1f7a45","#2340b8","#e8b21e","#b93a27"],60);
   if(noRoteiro)$("#prossegue").onclick=seguir;
+  if(s.sim)$("#gab").onclick=()=>gabarito(S.sim.length-1);
   Guia.diz(msg,noRoteiro?[["Próximo passo",seguir]]:[]);
   $("#volta").onclick=()=>{if(location.hash==="#hoje")rota();else location.hash="#hoje"};
 }
@@ -261,16 +275,36 @@ function livre(){
   tela.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>FX.abrirCaderno("Modo Livre",()=>{const f=escolher(ativas(),+b.dataset.n);f.length?iniciar(f,"livre"):dialogo("Você já viu tudo nos últimos dias. Volta daqui a pouco que tem questão nova.")}));
 }
 function montarSimulado(){return Object.keys(GRUPOS).flatMap(g=>{const l=ativas().filter(q=>grupo(q)===g);return [...escolher(l,l.length),...mistura(l.filter(q=>!nova(q)&&!descansada(q)))].slice(0,GRUPOS[g].q)})}
+const apoio=tx=>`<section class="nota apoio"><h3>Texto de apoio</h3>${tx.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("")}</section>`;
 function simulado(){
-  const f=montarSimulado();
   Guia.diz(Guia.fala("simulado"),[],true);
-  mostra(`<h1>Simulado</h1>${Guia.rabisco("simulado")}<p>${f.length} questões no formato provisório: 40 de conhecimentos básicos (Português, Informática, Tocantins e Direitos Humanos, 1 ponto cada) e 40 específicas (1,5 ponto cada), como em 2014. Sem correção durante a prova.</p>
-  <p class="aviso">Formato provisório até o edital novo sair. Se a prova for de certo ou errado, o Cebraspe costuma fazer um item errado anular um certo; aqui a nota conta só os acertos.</p><div class="acoes"><button class="botao forte" id="ini">Começar simulado</button></div>`);
+  const ult=id=>{for(let k=S.sim.length-1;k>=0;k--)if(S.sim[k].id===id)return k;return -1}, nq=Object.values(GRUPOS).reduce((a,g)=>a+g.q,0);
+  mostra(`<h1>Simulados</h1>${Guia.rabisco("simulado")}<p>Quatro simulados fixos, escritos para este caderno no estilo do Cebraspe, e um simulado sorteado do banco. Faça cada fixo de uma vez, no tempo marcado, sem consultar nada. No fim sai a nota e o gabarito comentado.</p>
+  <p class="aviso">O edital novo ainda não saiu. O Cebraspe usou múltipla escolha (A a E, erro não desconta) na PC-MA 2026 e certo ou errado (cada erro anula um acerto) na PC-AL 2026. Treine os dois.</p>
+  <ul class="lista sims">${SIMULADOS.map(sm=>{const k=ult(sm.id);return `<li><span><b>${esc(sm.nome)}</b><br><span class="meta">${esc(sm.desc)}${k>=0?" · última nota: "+S.sim[k].nota:""}</span></span><span class="botoes"><button class="botao forte" data-sim="${sm.id}">${k>=0?"Refazer":"Começar"}</button>${k>=0?`<button class="botao sec" data-gab="${k}">Gabarito</button>`:""}</span></li>`}).join("")}
+  <li><span><b>Simulado sorteado</b><br><span class="meta">${nq} questões do banco, com os pesos provisórios (básicas 1 ponto, específicas 1,5). Muda a cada vez.</span></span><span class="botoes"><button class="botao" id="ini">Começar</button></span></li></ul>
+  <h2>Como o Cebraspe cobra</h2><p>${esc(ESTILO.intro)}</p>
+  ${ESTILO.tracos.map((x,i)=>`<details class="gab"><summary><b>${i+1}.</b> ${esc(x.t)}</summary><p>${esc(x.d)}</p>${x.ex.map(([e,g])=>`<section class="nota verde"><h3>Exemplo</h3>${e.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("")}<p><b>Gabarito:</b> ${esc(g)}</p></section>`).join("")}</details>`).join("")}
+  <h2>Dicas de prova</h2><ul style="padding-left:20px">${ESTILO.dicas.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`);
+  tela.querySelectorAll("[data-sim]").forEach(b=>b.onclick=()=>{const sm=SIMULADOS.find(x=>x.id===b.dataset.sim);FX.abrirCaderno(sm.nome,()=>{iniciar(sm.itens,"simulado",sm);ligaRelogio(sm.min)})});
+  tela.querySelectorAll("[data-gab]").forEach(b=>b.onclick=()=>gabarito(+b.dataset.gab));
   $("#ini").onclick=()=>FX.abrirCaderno("Simulado",()=>iniciar(montarSimulado(),"simulado"));
+}
+function gabarito(k){
+  const reg=S.sim[k], sm=reg&&SIMULADOS.find(x=>x.id===reg.id); if(!sm||!reg.r)return irPara("simulado");
+  let ultTx=null, ac=0;
+  const itens=sm.itens.map((q,i)=>{const r=reg.r[i], b=r===-1||r===undefined, ok=r===0; if(ok)ac++;
+    const tx=q.tx&&q.tx!==ultTx?(ultTx=q.tx,apoio(q.tx)):"";
+    return `${tx}<details class="gab"><summary><b>${i+1}.</b> ${b?"○":ok?"✓":"✗"} ${esc(nomeTopico(q.t))}</summary><p class="enunciado">${esc(q.e)}</p>
+    <p class="rot">${q.ce?"gabarito: "+esc(q.o[0][0].toLowerCase()):"resposta certa: "+esc(q.o[0][0])}<br>${b?"você deixou em branco":"você marcou: "+esc(q.o[r][0])}</p>
+    <ul class="porque">${q.o.map((o,j)=>`<li class="${j===0?"sim":""}"><b>${j===0?"✓":"✗"}</b><div><q>${esc(o[0])}</q>${esc(o[1])}</div></li>`).join("")}</ul>
+    <section class="nota"><h3>A ideia por trás</h3><p>${esc(q.base)}</p></section><section class="nota rosa"><h3>Pegadinha e macete</h3><p>${esc(q.dica)}</p></section><p class="meta">Fonte: ${esc(q.f)}</p></details>`}).join("");
+  mostra(`<p class="rot">${esc(sm.nome)} · ${reg.d.split("-").reverse().join("/")} · nota ${reg.nota}</p><h1>Gabarito comentado</h1><p>${ac} acertos em ${sm.itens.length}. Toque em cada questão para ver a correção: ✓ acertou, ✗ errou, ○ em branco.</p>${itens}<div class="acoes"><button class="botao forte" id="vs">Voltar aos simulados</button></div>`);
+  $("#vs").onclick=()=>irPara("simulado"); scrollTo(0,0);
 }
 function desempenho(){
   const L=S.log, ac=L.filter(l=>l.ok).length, por={};
-  for(const l of L){const q=QUESTOES.find(x=>x.id===l.q); if(!q)continue; (por[q.t]=por[q.t]||[]).push(l.ok)}
+  for(const l of L){const q=QMAP.get(l.q); if(!q)continue; (por[q.t]=por[q.t]||[]).push(l.ok)}
   const bola=(d,k)=>{const t=`${d.id}:${k+1}`, n=ativas().filter(q=>q.t===t).length, h=(por[t]||[]).slice(-10), p=h.length?h.filter(Boolean).length/h.length:0;
     const c=!n?"vazio":!h.length?"":h.length>=Math.min(3,n)&&p>=.8?"verde":p>=.5?"amarelo":"vermelho";
     const info=`${d.topicos[k]}: ${!n?"sem questões ainda":h.length?Math.round(p*100)+"% em "+h.length:n+" questões, nenhuma feita"}`;
@@ -284,7 +318,7 @@ function desempenho(){
   <div class="gabarito" style="margin-top:20px">${DISCIPLINAS.map(d=>`<div class="fileira"><span>${d.nome}</span><div class="bolas">${d.topicos.map((_,k)=>bola(d,k)).join("")}</div></div>`).join("")}</div>
   <p class="meta" style="margin-top:12px">${cob} de ${total} tópicos têm questões neste lote.</p>
   <h2>O que revisar</h2>${fracos.length?`<ul class="lista">${fracos.map(([t,p,n])=>`<li><span>${esc(nomeTopico(t))}</span><span class="meta">${Math.round(p*100)}% em ${n}</span></li>`).join("")}</ul>`:"<p>Nenhum ponto fraco registrado ainda.</p>"}
-  <h2>Simulados</h2>${S.sim.length?`<ul class="lista">${S.sim.map(x=>`<li><span>${x.d.split("-").reverse().join("/")}</span><span class="meta">nota ${x.nota} · ${x.n} questões · ${x.min} min</span></li>`).join("")}</ul>`:"<p>Nenhum ainda.</p>"}
+  <h2>Simulados</h2>${S.sim.length?`<ul class="lista">${S.sim.map(x=>`<li><span>${x.d.split("-").reverse().join("/")} · ${x.id?esc((SIMULADOS.find(s=>s.id===x.id)||{}).nome||"simulado"):"sorteado"}</span><span class="meta">nota ${x.nota} · ${x.n} questões · ${x.min} min</span></li>`).join("")}</ul>`:"<p>Nenhum ainda.</p>"}
   <h2>Backup</h2><p>Copie o texto para guardar seu progresso. Para recuperar, cole aqui e toque em Restaurar.</p>
   <textarea id="bk" aria-label="Texto do backup"></textarea>
   <div class="acoes"><button class="botao" id="cop">Copiar backup</button><button class="botao sec" id="imp">Restaurar</button>${LOCAL?'<button class="botao sec" id="pdf">Salvar relatório em PDF</button>':""}</div><p class="meta" id="info" aria-live="polite"></p>`);
@@ -304,7 +338,7 @@ document.querySelectorAll("header a").forEach(a=>a.addEventListener("click",()=>
 addEventListener("keydown",e=>{
   if(document.querySelector("dialog,.abertura:not(.saindo)")||!sessao||!sessao.atual||e.ctrlKey||e.metaKey||e.altKey)return;
   const k="abcde".indexOf(e.key.toLowerCase());
-  if(k>=0)marcar(k); else if(e.key==="1")responder(true); else if(e.key==="2"&&sessao.modo!=="simulado")responder(false);
+  if(k>=0)marcar(k); else if(e.key==="1")responder(true); else if(e.key==="2"&&sessao.modo!=="simulado")responder(false); else if(e.key==="3"&&sessao.sim&&sessao.atual.q.ce)responder(false,true);
 });
 const tema=()=>{document.documentElement.dataset.tema=S.tema;$("#tema").textContent=S.tema==="noite"?"☀ Dia":"☾ Noite"};
 const movimento=()=>{if(S.anim!==null)FX.ligado=S.anim;document.documentElement.classList.toggle("parado",!FX.ligado);$("#anim").textContent=FX.ligado?"Animações: sim":"Animações: não"};

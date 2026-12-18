@@ -8,7 +8,9 @@ Abra `index.html` direto no navegador (funciona offline) ou use a versão public
 
 Montado em 18/12/2026, antes do edital novo. A base é o último concurso (Edital 002/01-2014, Agente e Escrivão: 80 questões, 40 de conhecimentos básicos e 40 específicas) e o que já se sabe de 2026: banca Cebraspe, cargo de Oficial Investigador criado pela Lei estadual 4.653/2025, prova objetiva com 80 questões e redação.
 
-- 10 matérias, 71 tópicos, 426 questões (itens de certo ou errado no estilo Cebraspe e questões de 5 alternativas), cada tópico com aula, pegadinhas e mapa mental.
+- 15 matérias, 132 tópicos e 1726 questões no banco (itens de certo ou errado no estilo Cebraspe e questões de 5 alternativas), cada tópico com aula, pegadinhas de provas anteriores e mapa mental. As matérias seguem o padrão das provas de investigador do Cebraspe (a PC-MA 2026 é o modelo mais próximo), com Raciocínio Lógico, Contabilidade, Estatística, Criminologia e Medicina Legal além das de 2014.
+- 4 simulados fixos (400 questões): dois de certo ou errado (120 itens, erro anula acerto) e dois de múltipla escolha (80 questões), com gabarito comentado. Os textos de Português vêm com texto de apoio, como na prova.
+- A aba Simulado explica como o Cebraspe cobra, com exemplos.
 - O Estatuto cobrado em 2014 era a Lei 1.654/2006; hoje vale a Lei 3.461/2019, e o caderno usa ela.
 - Onde a fonte não foi conferida em texto oficial, a questão avisa, e a aula marca "(conferir)".
 - Quando o edital sair: ajustar `dados/edital.js` (matérias, pesos e plano) e trocar `PROVA=null` pela data em `js/app.js`.
