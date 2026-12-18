@@ -121,6 +121,7 @@ var Nuvem = (function () {
     for (k in rr) o.r[k] = rr[k];
     for (k in rl) { var a = rl[k], b = rr[k]; o.r[k] = !b || (a.n || 0) > (b.n || 0) || ((a.n || 0) === (b.n || 0) && String(a.prox || "") >= String(b.prox || "")) ? a : b; }
     o.dias = {}; for (k in (R.dias || {})) o.dias[k] = R.dias[k]; for (k in (L.dias || {})) o.dias[k] = L.dias[k];
+    o.dias2 = {}; for (k in (R.dias2 || {})) o.dias2[k] = R.dias2[k]; for (k in (L.dias2 || {})) o.dias2[k] = L.dias2[k];
     o.contest = {}; for (k in (R.contest || {})) o.contest[k] = R.contest[k]; for (k in (L.contest || {})) o.contest[k] = L.contest[k];
     // lei seca: cada dia fica com a marca mais recente (lido ou desmarcado) dos dois lados
     o.lei = {}; var ll = L.lei || {}, lr = R.lei || {};
@@ -132,8 +133,11 @@ var Nuvem = (function () {
     o.anot = {}; var al = L.anot || {}, ar = R.anot || {};
     for (k in ar) o.anot[k] = ar[k];
     for (k in al) if (!vazioV(al[k]) && (vazioV(ar[k]) || !novoR)) o.anot[k] = al[k];
-    ["tema", "anim", "perfil", "plan", "visto"].forEach(function (c) {
-      if (c === "plan" && manterPlano) o[c] = L[c];
+    o.anot2 = {}; var al2 = L.anot2 || {}, ar2 = R.anot2 || {};
+    for (k in ar2) o.anot2[k] = ar2[k];
+    for (k in al2) if (!vazioV(al2[k]) && (vazioV(ar2[k]) || !novoR)) o.anot2[k] = al2[k];
+    ["tema", "anim", "perfil", "plan", "plan2", "visto"].forEach(function (c) {
+      if ((c === "plan" || c === "plan2") && manterPlano) o[c] = L[c];
       else if (vazioV(L[c])) o[c] = vazioV(R[c]) ? L[c] : R[c];
       else if (vazioV(R[c])) o[c] = L[c];
       else o[c] = novoR ? R[c] : L[c];

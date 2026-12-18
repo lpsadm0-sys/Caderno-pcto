@@ -4,16 +4,14 @@ Caderno de estudos para o concurso da Polícia Civil do Tocantins, cargo Oficial
 
 Abra `index.html` direto no navegador (funciona offline) ou use a versão publicada no GitHub Pages.
 
-## Provisório até o edital sair
+## Ajustado ao edital
 
-Montado em 18/12/2026, antes do edital novo. A base é o último concurso (Edital 002/01-2014, Agente e Escrivão: 80 questões, 40 de conhecimentos básicos e 40 específicas) e o que já se sabe de 2026: banca Cebraspe, cargo de Oficial Investigador criado pela Lei estadual 4.653/2025, prova objetiva com 80 questões e redação.
+Ajustado em 18/12/2026 ao Edital nº 1 – PCTO, de 17/12/2026 (Cebraspe): Oficial Investigador, 323 vagas, prova objetiva com 80 questões de múltipla escolha (A a E, 1 ponto cada, sem desconto por erro, eliminado com menos de 40 pontos) e redação de até 15 linhas, as duas em 25/4/2027.
 
-- 15 matérias, 132 tópicos e 1726 questões no banco (itens de certo ou errado no estilo Cebraspe e questões de 5 alternativas), cada tópico com aula, pegadinhas de provas anteriores e mapa mental. As matérias seguem o padrão das provas de investigador do Cebraspe (a PC-MA 2026 é o modelo mais próximo), com Raciocínio Lógico, Contabilidade, Estatística, Criminologia e Medicina Legal além das de 2014.
-- 4 simulados fixos (400 questões): dois de certo ou errado (120 itens, erro anula acerto) e dois de múltipla escolha (80 questões), com gabarito comentado. Os textos de Português vêm com texto de apoio, como na prova.
-- A aba Simulado explica como o Cebraspe cobra, com exemplos.
-- O Estatuto cobrado em 2014 era a Lei 1.654/2006; hoje vale a Lei 3.461/2019, e o caderno usa ela.
+- 12 matérias na distribuição do edital, 142 tópicos e 2538 questões no banco (1297 de A a E no estilo das provas recentes do Cebraspe e 1241 itens de certo ou errado para treino). Cada tópico tem aula, pegadinhas e mapa mental.
+- 3 simulados fixos de 80 questões, na ordem e na quantidade de cada matéria da prova, com gabarito comentado.
+- Criminologia e Medicina Legal saíram (o edital não cobra). As leis penais especiais foram para Direito Penal, e Informática ganhou os tópicos de investigação digital.
 - Onde a fonte não foi conferida em texto oficial, a questão avisa, e a aula marca "(conferir)".
-- Quando o edital sair: ajustar `dados/edital.js` (matérias, pesos e plano) e trocar `PROVA=null` pela data em `js/app.js`.
 
 ## Mapas mentais
 
